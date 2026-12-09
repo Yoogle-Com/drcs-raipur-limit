@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AR Sir Dashboard (Per Day Limit) | DRCS Raipur Office</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- SheetJS for full-column Excel (.xlsx) export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header class="gov-header">
+    <div class="gov-header-inner">
+      <div class="brand-wrap">
+        <div class="brand-emblem">📊</div>
+        <div>
+          <h1 class="brand-title">AR Sir 360° Monitoring Dashboard — दैनिक खरीदी लिमिट (Per Day Limit)</h1>
+          <p class="brand-sub">कार्यालय उप पंजीयक, सहकारी संस्थाएं, जिला रायपुर (छ.ग.) • 14 शाखाएँ • 159 उपार्जन केंद्र</p>
+        </div>
+      </div>
+      <nav class="nav-pills">
+        <a href="index.html" class="nav-pill">📝 PACS Limit फॉर्म</a>
+        <a href="dashboard.html" class="nav-pill active">📊 AR Sir Dashboard</a>
+        <button type="button" class="nav-pill" onclick="syncFromGoogleSheet()">🔄 Live Sync</button>
+        <button type="button" class="nav-pill" onclick="openSettingsModal()">⚙️ Sheet URL</button>
+        <button type="button" class="nav-pill" onclick="lockDashboard()">🔒 Lock</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- AR Sir Password Lock Screen -->
+  <div id="lockOverlay" style="min-height:76vh; display:flex; align-items:center; justify-content:center; padding:20px;">
+    <div class="card" style="max-width:420px; width:100%; text-align:center; padding:30px 24px;">
+      <div style="font-size:44px; margin-bottom:8px;">🔐</div>
+      <h2 style="margin:0 0 6px; color:var(--navy);">AR Sir Dashboard लॉक</h2>
+      <p style="margin:0 0 18px; font-size:0.88rem; color:var(--muted);">
+        DRCS Raipur Office के दैनिक लिमिट डैशबोर्ड को देखने के लिए पासवर्ड दर्ज करें
+      </p>
+      <form onsubmit="unlockDashboard(event)" style="text-align:left;">
+        <div class="field" style="margin-bottom:12px;">
+          <label for="dashPass">पासवर्ड (Password)</label>
+          <input id="dashPass" type="password" class="input" placeholder="पासवर्ड दर्ज करें..." required autofocus />
+        </div>
+        <div id="lockError" class="alert alert-error" style="margin-bottom:12px;">❌ गलत पासवर्ड! कृपया सही पासवर्ड दर्ज करें।</div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">🔓 Dashboard खोलें</button>
+      </form>
+      <div style="margin-top:14px;">
+        <a href="index.html" style="font-size:0.85rem; color:var(--blue); text-decoration:none;">← PACS Limit फॉर्म पर वापस जाएं</a>
+      </div>
+    </div>
+  </div>
+
+  <main class="container-wide" id="dashboardMain" style="display:none;">
+    <div id="syncAlert" class="alert no-print"></div>
+
+    <!-- Top KPI Cards -->
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <!-- Multi-level Filter & Export Panel -->
+    <section class="card no-print" id="filterSection">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; border-bottom:1px solid var(--border); padding-bottom:10px;">
+        <h2 style="margin:0; font-size:1.05rem; color:var(--navy);">🔍 मल्टी-लेवल फ़िल्टर एवं एक्सपोर्ट (Multi-Level Filters, Excel &amp; PDF)</h2>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="btn btn-emerald" onclick="exportExcel(false)">📥 Excel (फ़िल्टर डेटा - All Columns)</button>
+          <button type="button" class="btn btn-saffron" onclick="exportExcel(true)">📥 Excel (सभी 159 केंद्र)</button>
+          <button type="button" class="btn btn-rose" onclick="exportPDF()">🖨️ PDF Export (All Columns)</button>
+          <button type="button" class="btn btn-outline" onclick="resetFilters()">🔄 रीसेट</button>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom: 12px;">
+        <div class="field">
+          <label for="fBranch">1. शाखा (Branch)</label>
+          <select id="fBranch" class="select" onchange="onFilterBranchChange()">
+            <option value="">सभी शाखाएँ (14)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="fSamiti">2. समिति (Samiti / PACS)</label>
+          <select id="fSamiti" class="select" onchange="applyFilters()">
+            <option value="">सभी समितियाँ</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="fSearch">3. खोजें (केंद्र / ID / प्रभारी / मोबाइल)</label>
+          <input id="fSearch" type="text" class="input" placeholder="नाम, कोड या मोबाइल लिखें..." oninput="applyFilters()" />
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="field">
+          <label for="fStatus">4. प्रविष्टि स्थिति (Form Status)</label>
+          <select id="fStatus" class="select" onchange="applyFilters()">
+            <option value="">सभी (159 केंद्र)</option>
+            <option value="submitted">प्रविष्टि पूर्ण (Submitted)</option>
+            <option value="pending">लंबित (Pending)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="fNeed">5. Limit वृद्धि आवश्यकता</label>
+          <select id="fNeed" class="select" onchange="applyFilters()">
+            <option value="">सभी</option>
+            <option value="need_inc">Limit बढ़ानी आवश्यक है (&gt; 0)</option>
+            <option value="sufficient">वर्तमान Limit पर्याप्त (= 0)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="fTier">6. अतिरिक्त Limit रेंज (Qntl/दिन)</label>
+          <select id="fTier" class="select" onchange="applyFilters()">
+            <option value="">सभी रेंज</option>
+            <option value="gt500">&gt; 500 Qntl/दिन अतिरिक्त</option>
+            <option value="gt1000">&gt; 1,000 Qntl/दिन अतिरिक्त</option>
+            <option value="gt2000">&gt; 2,000 Qntl/दिन अतिरिक्त</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- View Switcher -->
+    <div class="btn-row no-print" style="margin-bottom: 16px;">
+      <button type="button" id="tabBranch" class="btn btn-primary" onclick="switchView('branch')">🏢 शाखा वार सारांश (14 Branches)</button>
+      <button type="button" id="tabPacs" class="btn btn-outline" onclick="switchView('pacs')">🏘️ उपार्जन केंद्र वार कार्ड (159 Kendras)</button>
+      <button type="button" id="tabTable" class="btn btn-outline" onclick="switchView('table')">📋 पूर्ण तालिका (All Columns Table)</button>
+    </div>
+
+    <!-- Branch View -->
+    <section id="viewBranch" class="card">
+      <h2 class="card-title">🏢 शाखा वार दैनिक खरीदी लिमिट सारांश (Branch-wise Summary)</h2>
+      <div class="branch-grid" id="branchGrid"></div>
+    </section>
+
+    <!-- PACS/Kendra Cards View -->
+    <section id="viewPacs" class="card" style="display:none;">
+      <h2 class="card-title">🏘️ समिति एवं उपार्जन केंद्र वार विवरण (<span id="pacsCountLabel">0</span>)</h2>
+      <div class="pacs-grid" id="pacsGrid"></div>
+    </section>
+
+    <!-- Full Table View (Also used for PDF Print) -->
+    <section id="viewTable" class="card" style="display:none;">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+        <h2 class="card-title" style="margin:0; border:none; padding:0;">📋 पूर्ण तालिका — दैनिक धान खरीदी लिमिट रिपोर्ट (<span id="tableCountLabel">0</span>)</h2>
+        <div id="printMeta" style="font-size:0.8rem; color:var(--muted);"></div>
+      </div>
+      <div class="table-wrap" style="max-height: 72vh;">
+        <table>
+          <thead>
+            <tr>
+              <th>क्र.</th>
+              <th>शाखा</th>
+              <th>समिति का नाम</th>
+              <th>समिति कोड</th>
+              <th>उपार्जन केंद्र</th>
+              <th>केंद्र ID</th>
+              <th>स्थिति</th>
+              <th>कुल Target (Qntl)</th>
+              <th>14 Dec तक खरीदी (Qntl)</th>
+              <th>वर्तमान Limit (Qntl/दिन)</th>
+              <th>शेष कार्य दिवस</th>
+              <th>वर्तमान से शेष खरीदी (Qntl)</th>
+              <th>15 Jan तक संभावित (Qntl)</th>
+              <th>शेष धान / कमी (Qntl)</th>
+              <th>आवश्यक अतिरिक्त Limit/दिन</th>
+              <th>आवश्यक कुल Limit/दिन</th>
+              <th>प्रस्तावित कुल Limit/दिन</th>
+              <th>प्रभारी का नाम</th>
+              <th>मोबाइल</th>
+              <th>टिप्पणी</th>
+              <th>घोषणा</th>
+              <th>अपडेट समय</th>
+              <th class="no-print">कार्रवाई (AR Sir)</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="margin-top:0; color:var(--navy);">⚙️ Google Sheet कनेक्शन सेटिंग्स</h3>
+      <p style="font-size:0.88rem; color:var(--muted);">
+        Apps Script Web App URL पेस्ट करें ताकि Dashboard सीधे Google Sheet से लाइव डेटा पढ़ सके:
+      </p>
+      <div class="field" style="margin-bottom: 14px;">
+        <label for="appsScriptUrlInput">Apps Script Web App URL</label>
+        <input id="appsScriptUrlInput" type="url" class="input" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button type="button" class="btn btn-outline" onclick="closeSettingsModal()">बंद करें</button>
+        <button type="button" class="btn btn-primary" onclick="saveSettings()">💾 सेव एवं सिंक करें</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <div>कार्यालय उप पंजीयक, सहकारी संस्थाएं, जिला रायपुर (छ.ग.) • AR Sir 360° Monitoring</div>
+      <div class="yoogle-brand">
+        <img src="assets/yoogle_logo.jpg" alt="Y Logo" class="yoogle-y-logo" />
+        <span class="yoogle-text">Powered by <span>Yoogle.Com</span></span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="data.js"></script>
+  <script>
+    const MASTER = window.PACS_MASTER_DATA || [];
+    const DASHBOARD_PASS = "drcs#2026";
+    let mergedRecords = [];
+    let filteredRecords = [];
+    let currentView = "branch";
+
+    function buildMergedData(remoteList = []) {
+      const localMap = JSON.parse(localStorage.getItem("drcs_raipur_limit_submissions") || "{}");
+      const remoteByKendraId = {};
+      remoteList.forEach(r => {
+        if (r.kendraId) remoteByKendraId[String(r.kendraId).trim()] = r;
+      });
+
+      mergedRecords = MASTER.map(m => {
+        const remote = remoteByKendraId[String(m.kendraId).trim()];
+        const local = localMap[m.kendraId];
+        const src = remote || local || null;
+
+        const submitted = Boolean(src && src.updatedAt);
+        return {
+          id: m.id,
+          branch: m.branch,
+          samiti: m.samiti,
+          samitiCode: m.samitiCode,
+          kendraName: m.kendraName,
+          kendraId: m.kendraId,
+          submitted,
+          targetQtl: src ? (Number(src.targetQtl) || 0) : (Number(m.refTargetQtl) || 0),
+          purchasedTill14Dec: src ? (Number(src.purchasedTill14Dec) || 0) : 0,
+          currentDailyLimit: src ? (Number(src.currentDailyLimit) || 0) : 0,
+          workingDays: src ? (Number(src.workingDays) || 0) : 0,
+          projectedRemainingBuy: src ? (Number(src.projectedRemainingBuy) || 0) : 0,
+          projectedTotalBuy: src ? (Number(src.projectedTotalBuy) || 0) : 0,
+          shortfallQtl: src ? (Number(src.shortfallQtl) || 0) : 0,
+          additionalLimitNeeded: src ? (Number(src.additionalLimitNeeded) || 0) : 0,
+          totalRequiredLimit: src ? (Number(src.totalRequiredLimit) || 0) : 0,
+          proposedTotalLimit: src ? (Number(src.proposedTotalLimit) || 0) : 0,
+          prabhariName: src ? (src.prabhariName || "") : "",
+          mobile: src ? (src.mobile || "") : "",
+          remarks: src ? (src.remarks || "") : "",
+          declarationAccepted: src ? (src.declarationAccepted ? "हाँ" : "नहीं") : "",
+          updatedAt: src ? (src.updatedAt || "") : ""
+        };
+      });
+    }
+
+    async function syncFromGoogleSheet() {
+      const url = window.getAppsScriptUrl();
+      const alertBox = document.getElementById("syncAlert");
+
+      if (!url) {
+        buildMergedData([]);
+        alertBox.className = "alert alert-info show";
+        alertBox.innerHTML = "ℹ️ <strong>Local Mode:</strong> अभी ब्राउज़र (Local Storage) में सेव डेटा दिख रहा है। लाइव Google Sheet सिंक के लिए ऊपर <strong>⚙️ Sheet URL</strong> में Apps Script URL जोड़ें।";
+        applyFilters();
+        return;
+      }
+
+      alertBox.className = "alert alert-info show";
+      alertBox.textContent = "⏳ Google Sheet से लाइव डेटा सिंक हो रहा है...";
+      try {
+        const res = await fetch(url);
+        const json = await res.json();
+        if (json.status === "ok" && Array.isArray(json.data)) {
+          buildMergedData(json.data);
+          alertBox.className = "alert alert-success show";
+          alertBox.textContent = `✅ Google Sheet से लाइव सिंक पूर्ण (${json.data.length} प्रविष्टियाँ प्राप्त)।`;
+        } else {
+          throw new Error(json.message || "Invalid response");
+        }
+      } catch (err) {
+        buildMergedData([]);
+        alertBox.className = "alert alert-warn show";
+        alertBox.textContent = "⚠️ Google Sheet से लाइव सिंक नहीं हो सका, लोकल डेटा दिखाया जा रहा है: " + err.message;
+      }
+      applyFilters();
+    }
+
+    function initFilters() {
+      const branches = [...new Set(MASTER.map(x => x.branch))];
+      const bSel = document.getElementById("fBranch");
+      bSel.innerHTML = '<option value="">सभी शाखाएँ (14)</option>';
+      branches.forEach(b => {
+        const o = document.createElement("option");
+        o.value = b;
+        o.textContent = b;
+        bSel.appendChild(o);
+      });
+      populateSamitiFilter("");
+    }
+
+    function populateSamitiFilter(branch) {
+      const sSel = document.getElementById("fSamiti");
+      const list = branch ? MASTER.filter(x => x.branch === branch) : MASTER;
+      const samitis = [...new Set(list.map(x => x.samiti))];
+      sSel.innerHTML = `<option value="">सभी समितियाँ (${samitis.length})</option>`;
+      samitis.forEach(s => {
+        const o = document.createElement("option");
+        o.value = s;
+        o.textContent = s;
+        sSel.appendChild(o);
+      });
+    }
+
+    function onFilterBranchChange() {
+      const branch = document.getElementById("fBranch").value;
+      populateSamitiFilter(branch);
+      applyFilters();
+    }
+
+    function resetFilters() {
+      document.getElementById("fBranch").value = "";
+      populateSamitiFilter("");
+      document.getElementById("fSamiti").value = "";
+      document.getElementById("fSearch").value = "";
+      document.getElementById("fStatus").value = "";
+      document.getElementById("fNeed").value = "";
+      document.getElementById("fTier").value = "";
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const branch = document.getElementById("fBranch").value;
+      const samiti = document.getElementById("fSamiti").value;
+      const q = document.getElementById("fSearch").value.trim().toLowerCase();
+      const status = document.getElementById("fStatus").value;
+      const need = document.getElementById("fNeed").value;
+      const tier = document.getElementById("fTier").value;
+
+      filteredRecords = mergedRecords.filter(r => {
+        if (branch && r.branch !== branch) return false;
+        if (samiti && r.samiti !== samiti) return false;
+        if (q) {
+          const hay = `${r.branch} ${r.samiti} ${r.samitiCode} ${r.kendraName} ${r.kendraId} ${r.prabhariName} ${r.mobile}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (status === "submitted" && !r.submitted) return false;
+        if (status === "pending" && r.submitted) return false;
+        if (need === "need_inc" && !(r.submitted && r.additionalLimitNeeded > 0)) return false;
+        if (need === "sufficient" && !(r.submitted && r.additionalLimitNeeded === 0)) return false;
+        if (tier === "gt500" && r.additionalLimitNeeded <= 500) return false;
+        if (tier === "gt1000" && r.additionalLimitNeeded <= 1000) return false;
+        if (tier === "gt2000" && r.additionalLimitNeeded <= 2000) return false;
+        return true;
+      });
+
+      renderKPIs();
+      renderBranchCards();
+      renderPacsCards();
+      renderTable();
+    }
+
+    function renderKPIs() {
+      const list = filteredRecords;
+      const total = list.length;
+      const subList = list.filter(x => x.submitted);
+      const sub = subList.length;
+      const pend = total - sub;
+      const totalTarget = subList.reduce((a, b) => a + b.targetQtl, 0);
+      const total14Dec = subList.reduce((a, b) => a + b.purchasedTill14Dec, 0);
+      const totalCurrLimit = subList.reduce((a, b) => a + b.currentDailyLimit, 0);
+      const totalAddLimit = subList.reduce((a, b) => a + b.additionalLimitNeeded, 0);
+      const totalPropLimit = subList.reduce((a, b) => a + b.proposedTotalLimit, 0);
+
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi-card emerald">
+          <div class="kpi-label">प्रविष्टि प्रगति (Submitted)</div>
+          <div class="kpi-value">${sub} / ${total}</div>
+          <div class="kpi-sub">लंबित केंद्र: ${pend}</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-label">कुल खरीदी Target (प्रविष्ट केंद्र)</div>
+          <div class="kpi-value">${totalTarget.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</div>
+          <div class="kpi-sub">क्विंटल</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">14 Dec तक संभावित खरीदी</div>
+          <div class="kpi-value">${total14Dec.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</div>
+          <div class="kpi-sub">क्विंटल</div>
+        </div>
+        <div class="kpi-card saffron">
+          <div class="kpi-label">वर्तमान कुल Per Day Limit</div>
+          <div class="kpi-value">${totalCurrLimit.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</div>
+          <div class="kpi-sub">क्विंटल / दिन</div>
+        </div>
+        <div class="kpi-card rose">
+          <div class="kpi-label">आवश्यक अतिरिक्त Limit</div>
+          <div class="kpi-value">+${totalAddLimit.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</div>
+          <div class="kpi-sub">क्विंटल / दिन</div>
+        </div>
+        <div class="kpi-card emerald">
+          <div class="kpi-label">प्रस्तावित कुल Per Day Limit</div>
+          <div class="kpi-value">${totalPropLimit.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</div>
+          <div class="kpi-sub">14 Dec से (क्विंटल / दिन)</div>
+        </div>
+      `;
+    }
+
+    function renderBranchCards() {
+      const byBranch = {};
+      filteredRecords.forEach(r => {
+        if (!byBranch[r.branch]) byBranch[r.branch] = [];
+        byBranch[r.branch].push(r);
+      });
+
+      const entries = Object.entries(byBranch);
+      if (!entries.length) {
+        document.getElementById("branchGrid").innerHTML = "<p>कोई शाखा डेटा नहीं मिला।</p>";
+        return;
+      }
+
+      document.getElementById("branchGrid").innerHTML = entries.map(([branch, list]) => {
+        const subList = list.filter(x => x.submitted);
+        const currLim = subList.reduce((a, b) => a + b.currentDailyLimit, 0);
+        const addLim = subList.reduce((a, b) => a + b.additionalLimitNeeded, 0);
+        const propLim = subList.reduce((a, b) => a + b.proposedTotalLimit, 0);
+        const pct = list.length ? Math.round((subList.length / list.length) * 100) : 0;
+
+        return `
+          <div class="branch-card" onclick="selectBranchCard('${branch}')">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong style="font-size:1.05rem; color:var(--navy);">🏢 ${branch}</strong>
+              <span class="badge ${subList.length === list.length ? 'badge-green' : 'badge-amber'}">${subList.length}/${list.length} (${pct}%)</span>
+            </div>
+            <div style="font-size:0.84rem; color:var(--muted); display:grid; gap:4px;">
+              <div>वर्तमान Limit: <strong>${currLim.toLocaleString('en-IN')} Qntl/दिन</strong></div>
+              <div>आवश्यक अतिरिक्त: <strong style="color:var(--rose);">+${addLim.toLocaleString('en-IN')} Qntl/दिन</strong></div>
+              <div>प्रस्तावित कुल Limit: <strong style="color:var(--emerald);">${propLim.toLocaleString('en-IN')} Qntl/दिन</strong></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectBranchCard(branch) {
+      document.getElementById("fBranch").value = branch;
+      onFilterBranchChange();
+      switchView("pacs");
+    }
+
+    function renderPacsCards() {
+      document.getElementById("pacsCountLabel").textContent = filteredRecords.length;
+      if (!filteredRecords.length) {
+        document.getElementById("pacsGrid").innerHTML = "<p>फ़िल्टर के अनुसार कोई उपार्जन केंद्र नहीं मिला।</p>";
+        return;
+      }
+
+      document.getElementById("pacsGrid").innerHTML = filteredRecords.map(r => {
+        const cls = !r.submitted ? "pending" : (r.additionalLimitNeeded > 0 ? "need-increase" : "submitted");
+        const statusBadge = r.submitted
+          ? '<span class="badge badge-green">✅ प्राप्त</span>'
+          : '<span class="badge badge-amber">⏳ लंबित</span>';
+
+        return `
+          <div class="pacs-card ${cls}">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;">
+              <div>
+                <strong style="color:var(--navy); font-size:0.98rem;">${r.kendraName}</strong>
+                <div style="font-size:0.78rem; color:var(--muted);">समिति: ${r.samiti} (${r.samitiCode}) • ID: ${r.kendraId}</div>
+                <div style="font-size:0.78rem; color:var(--muted);">शाखा: ${r.branch}</div>
+              </div>
+              ${statusBadge}
+            </div>
+            ${r.submitted ? `
+              <div style="font-size:0.82rem; border-top:1px solid var(--border); padding-top:8px; margin-top:6px; display:grid; gap:3px;">
+                <div>Target: <strong>${r.targetQtl.toLocaleString('en-IN')} Qntl</strong> | 14 Dec खरीदी: <strong>${r.purchasedTill14Dec.toLocaleString('en-IN')} Qntl</strong></div>
+                <div>वर्तमान Limit: <strong>${r.currentDailyLimit.toLocaleString('en-IN')}</strong> | कार्य दिवस: <strong>${r.workingDays}</strong></div>
+                <div>कमी: <strong style="color:var(--rose);">${r.shortfallQtl.toLocaleString('en-IN')} Qntl</strong> | अतिरिक्त: <strong style="color:var(--rose);">+${r.additionalLimitNeeded.toLocaleString('en-IN')}/दिन</strong></div>
+                <div>प्रस्तावित कुल Limit: <strong style="color:var(--emerald); font-size:0.92rem;">${r.proposedTotalLimit.toLocaleString('en-IN')} Qntl/दिन</strong></div>
+                <div style="color:var(--muted);">प्रभारी: ${r.prabhariName} (${r.mobile})</div>
+                <div style="margin-top:6px;">
+                  <button type="button" class="btn btn-outline" style="padding:5px 10px; font-size:0.78rem; border-color:#dc2626; color:#b91c1c;" onclick="resetKendraSubmission('${r.kendraId}')">🔓 Reset / पुनः खोलें</button>
+                </div>
+              </div>
+            ` : `<div style="font-size:0.82rem; color:var(--muted); margin-top:8px;">अभी तक प्रविष्टि नहीं हुई है।</div>`}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderTable() {
+      document.getElementById("tableCountLabel").textContent = filteredRecords.length;
+      const b = document.getElementById("fBranch").value || "सभी शाखाएँ";
+      document.getElementById("printMeta").textContent = `शाखा: ${b} • दिनांक: ${new Date().toLocaleString("en-IN")}`;
+
+      document.getElementById("tableBody").innerHTML = filteredRecords.map(r => `
+        <tr>
+          <td>${r.id}</td>
+          <td>${r.branch}</td>
+          <td><strong>${r.samiti}</strong></td>
+          <td>${r.samitiCode}</td>
+          <td><strong>${r.kendraName}</strong></td>
+          <td>${r.kendraId}</td>
+          <td>${r.submitted ? '<span class="badge badge-green">प्राप्त</span>' : '<span class="badge badge-amber">लंबित</span>'}</td>
+          <td>${r.targetQtl}</td>
+          <td>${r.purchasedTill14Dec}</td>
+          <td>${r.currentDailyLimit}</td>
+          <td>${r.workingDays}</td>
+          <td>${r.projectedRemainingBuy}</td>
+          <td>${r.projectedTotalBuy}</td>
+          <td style="color:#b91c1c; font-weight:700;">${r.shortfallQtl}</td>
+          <td style="color:#b91c1c; font-weight:700;">${r.additionalLimitNeeded}</td>
+          <td>${r.totalRequiredLimit}</td>
+          <td style="color:#065f46; font-weight:800;">${r.proposedTotalLimit}</td>
+          <td>${r.prabhariName}</td>
+          <td>${r.mobile}</td>
+          <td>${r.remarks}</td>
+          <td>${r.declarationAccepted}</td>
+          <td>${r.updatedAt}</td>
+          <td class="no-print">${r.submitted ? `<button type="button" class="btn btn-outline" style="padding:4px 9px; font-size:0.76rem; border-color:#dc2626; color:#b91c1c;" onclick="resetKendraSubmission('${r.kendraId}')">🔓 Reset</button>` : '-'}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function resetKendraSubmission(kendraId) {
+      const rec = mergedRecords.find(x => String(x.kendraId) === String(kendraId));
+      if (!rec) return;
+
+      const ok = confirm(
+        `क्या आप '${rec.kendraName} (${rec.kendraId})' — समिति: ${rec.samiti} (${rec.branch}) की प्रविष्टि को Reset करना चाहते हैं?\n\nReset करने के बाद केंद्र प्रभारी पुनः नया डेटा भर सकेंगे।`
+      );
+      if (!ok) return;
+
+      // 1. Remove from localStorage
+      const localMap = JSON.parse(localStorage.getItem("drcs_raipur_limit_submissions") || "{}");
+      delete localMap[rec.kendraId];
+      localStorage.setItem("drcs_raipur_limit_submissions", JSON.stringify(localMap));
+
+      // 2. If Google Sheet connected, send reset action
+      const url = window.getAppsScriptUrl();
+      const alertBox = document.getElementById("syncAlert");
+      if (url) {
+        try {
+          await fetch(url, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              action: "reset",
+              id: rec.id,
+              branch: rec.branch,
+              samiti: rec.samiti,
+              samitiCode: rec.samitiCode,
+              kendraName: rec.kendraName,
+              kendraId: rec.kendraId
+            })
+          });
+          alertBox.className = "alert alert-success show";
+          alertBox.textContent = `🔓 '${rec.kendraName} (${rec.kendraId})' की प्रविष्टि Reset कर दी गई है। अब केंद्र प्रभारी पुनः फॉर्म भर सकते हैं।`;
+        } catch (err) {
+          alertBox.className = "alert alert-warn show";
+          alertBox.textContent = "⚠️ लोकल से Reset हो गया, लेकिन Google Sheet में त्रुटि आई: " + err.message;
+        }
+      } else {
+        alertBox.className = "alert alert-success show";
+        alertBox.textContent = `🔓 '${rec.kendraName} (${rec.kendraId})' की प्रविष्टि Reset कर दी गई है।`;
+      }
+
+      // 3. Update in-memory state immediately
+      rec.submitted = false;
+      rec.purchasedTill14Dec = 0;
+      rec.currentDailyLimit = 0;
+      rec.workingDays = 0;
+      rec.projectedRemainingBuy = 0;
+      rec.projectedTotalBuy = 0;
+      rec.shortfallQtl = 0;
+      rec.additionalLimitNeeded = 0;
+      rec.totalRequiredLimit = 0;
+      rec.proposedTotalLimit = 0;
+      rec.prabhariName = "";
+      rec.mobile = "";
+      rec.remarks = "";
+      rec.declarationAccepted = "";
+      rec.updatedAt = "";
+      applyFilters();
+    }
+
+    function switchView(view) {
+      currentView = view;
+      document.getElementById("viewBranch").style.display = view === "branch" ? "block" : "none";
+      document.getElementById("viewPacs").style.display = view === "pacs" ? "block" : "none";
+      document.getElementById("viewTable").style.display = view === "table" ? "block" : "none";
+
+      document.getElementById("tabBranch").className = view === "branch" ? "btn btn-primary" : "btn btn-outline";
+      document.getElementById("tabPacs").className = view === "pacs" ? "btn btn-primary" : "btn btn-outline";
+      document.getElementById("tabTable").className = view === "table" ? "btn btn-primary" : "btn btn-outline";
+    }
+
+    function exportExcel(exportAll) {
+      const rows = exportAll ? mergedRecords : filteredRecords;
+      if (!rows.length) {
+        alert("एक्सपोर्ट करने के लिए कोई डेटा नहीं है।");
+        return;
+      }
+
+      const sheetData = rows.map(r => ({
+        "क्र.": r.id,
+        "शाखा का नाम": r.branch,
+        "समिति का नाम": r.samiti,
+        "समिति कोड": r.samitiCode,
+        "उपार्जन केंद्र का नाम": r.kendraName,
+        "उपार्जन केंद्र आईडी": r.kendraId,
+        "प्रविष्टि स्थिति": r.submitted ? "प्राप्त (Submitted)" : "लंबित (Pending)",
+        "कुल खरीदी लक्ष्य (क्विंटल)": r.targetQtl,
+        "14 दिसम्बर तक संभावित खरीदी (क्विंटल)": r.purchasedTill14Dec,
+        "वर्तमान Per Day Limit (क्विंटल/दिन)": r.currentDailyLimit,
+        "14 Dec से 15 Jan तक शेष कार्य दिवस": r.workingDays,
+        "वर्तमान Limit से शेष दिवसों में खरीदी (क्विंटल)": r.projectedRemainingBuy,
+        "15 Jan तक कुल संभावित खरीदी (क्विंटल)": r.projectedTotalBuy,
+        "खरीदी हेतु शेष धान / कमी (क्विंटल)": r.shortfallQtl,
+        "आवश्यक अतिरिक्त Limit (क्विंटल/दिन)": r.additionalLimitNeeded,
+        "14 Dec से आवश्यक कुल Per Day Limit (क्विंटल/दिन)": r.totalRequiredLimit,
+        "प्रभारी द्वारा प्रस्तावित कुल Per Day Limit (क्विंटल/दिन)": r.proposedTotalLimit,
+        "उपार्जन केंद्र प्रभारी का नाम": r.prabhariName,
+        "मोबाइल नंबर": r.mobile,
+        "विशेष टिप्पणी": r.remarks,
+        "घोषणा सहमत": r.declarationAccepted,
+        "अंतिम अपडेट समय": r.updatedAt
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(sheetData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "DRCS_Limit_Report");
+
+      const today = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `DRCS_Raipur_Daily_Limit_${exportAll ? "ALL_159" : "Filtered"}_${today}.xlsx`);
+    }
+
+    function exportPDF() {
+      const prevView = currentView;
+      switchView("table");
+      setTimeout(() => {
+        window.print();
+        if (prevView !== "table") {
+          switchView(prevView);
+        }
+      }, 200);
+    }
+
+    function openSettingsModal() {
+      document.getElementById("appsScriptUrlInput").value = window.getAppsScriptUrl();
+      document.getElementById("settingsModal").classList.add("open");
+    }
+
+    function closeSettingsModal() {
+      document.getElementById("settingsModal").classList.remove("open");
+    }
+
+    function saveSettings() {
+      window.setAppsScriptUrl(document.getElementById("appsScriptUrlInput").value);
+      closeSettingsModal();
+      syncFromGoogleSheet();
+    }
+
+    function unlockDashboard(e) {
+      e.preventDefault();
+      const val = document.getElementById("dashPass").value;
+      if (val === DASHBOARD_PASS) {
+        sessionStorage.setItem("drcs_limit_dashboard_unlocked", "1");
+        document.getElementById("lockError").classList.remove("show");
+        showUnlockedDashboard();
+      } else {
+        document.getElementById("lockError").classList.add("show");
+      }
+    }
+
+    function lockDashboard() {
+      sessionStorage.removeItem("drcs_limit_dashboard_unlocked");
+      document.getElementById("dashboardMain").style.display = "none";
+      document.getElementById("lockOverlay").style.display = "flex";
+      document.getElementById("dashPass").value = "";
+    }
+
+    function showUnlockedDashboard() {
+      document.getElementById("lockOverlay").style.display = "none";
+      document.getElementById("dashboardMain").style.display = "block";
+      initFilters();
+      syncFromGoogleSheet();
+    }
+
+    if (sessionStorage.getItem("drcs_limit_dashboard_unlocked") === "1") {
+      showUnlockedDashboard();
+    }
+  </script>
+</body>
+</html>

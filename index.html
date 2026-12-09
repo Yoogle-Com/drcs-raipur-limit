@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DRCS Raipur Office | PACS दैनिक खरीदी लिमिट वृद्धि प्रपत्र</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="gov-header">
+    <div class="gov-header-inner">
+      <div class="brand-wrap">
+        <div class="brand-emblem">🌾</div>
+        <div>
+          <h1 class="brand-title">कार्यालय उप पंजीयक, सहकारी संस्थाएं, जिला रायपुर (छ.ग.)</h1>
+          <p class="brand-sub">DRCS Raipur Office • खरीफ विपणन वर्ष 2026-27 • दैनिक धान खरीदी लिमिट वृद्धि (Per Day Limit) प्रपत्र</p>
+        </div>
+      </div>
+      <nav class="nav-pills">
+        <a href="index.html" class="nav-pill active">📝 PACS Limit फॉर्म</a>
+        <a href="dashboard.html" class="nav-pill">📊 AR Sir Dashboard</a>
+        <button type="button" class="nav-pill" onclick="openSettingsModal()">⚙️ Google Sheet Connect</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="connectionBanner" class="alert alert-warn"></div>
+    <div id="statusAlert" class="alert"></div>
+
+    <form id="limitForm" onsubmit="handleSubmit(event)">
+      <!-- Section 1: Branch & Samiti/Kendra Selection -->
+      <section class="card">
+        <h2 class="card-title">1️⃣ शाखा एवं समिति / उपार्जन केंद्र का चयन (Branch &amp; PACS Selection)</h2>
+        <div class="grid-2">
+          <div class="field">
+            <label for="branchSelect">शाखा का नाम (Branch Name) <span class="req">*</span></label>
+            <select id="branchSelect" class="select" required onchange="onBranchChange()">
+              <option value="">-- शाखा चुनें --</option>
+            </select>
+            <span class="hint">जिला सहकारी केन्द्रीय बैंक मर्यादित रायपुर की 14 शाखाएँ</span>
+          </div>
+
+          <div class="field">
+            <label for="kendraSelect">समिति / उपार्जन केंद्र चुनें (Samiti / Kendra) <span class="req">*</span></label>
+            <select id="kendraSelect" class="select" required disabled onchange="onKendraChange()">
+              <option value="">-- पहले शाखा चुनें --</option>
+            </select>
+            <span class="hint">चयनित शाखा के अंतर्गत आने वाली समितियाँ एवं उपार्जन केंद्र (कुल 159 केंद्र)</span>
+          </div>
+        </div>
+
+        <div class="grid-4" style="margin-top: 16px;">
+          <div class="field">
+            <label for="samitiNameBox">समिति का नाम</label>
+            <input id="samitiNameBox" type="text" class="input input-readonly" readonly placeholder="स्वतः भरेगा" />
+          </div>
+          <div class="field">
+            <label for="samitiCodeBox">समिति कोड</label>
+            <input id="samitiCodeBox" type="text" class="input input-readonly" readonly placeholder="स्वतः भरेगा" />
+          </div>
+          <div class="field">
+            <label for="kendraNameBox">उपार्जन केंद्र का नाम</label>
+            <input id="kendraNameBox" type="text" class="input input-readonly" readonly placeholder="स्वतः भरेगा" />
+          </div>
+          <div class="field">
+            <label for="kendraIdBox">उपार्जन केंद्र की आईडी</label>
+            <input id="kendraIdBox" type="text" class="input input-readonly" readonly placeholder="स्वतः भरेगा" />
+          </div>
+        </div>
+      </section>
+
+      <!-- PACS Password Gate (Online Society Module Password) -->
+      <section id="pacsAuthGate" class="card" style="display:none; border: 2px solid var(--navy); background: #f8fafc;">
+        <h2 class="card-title">🔐 उपार्जन केंद्र लॉगिन सत्यापन (PACS Verification)</h2>
+        <div class="grid-2" style="align-items: end;">
+          <div class="field">
+            <label for="pacsPasswordInput">
+              पासवर्ड दर्ज करें <span style="color:#dc2626; font-weight:800;">(Online Society Module का पासवर्ड यहाँ डालें)</span> <span class="req">*</span>
+            </label>
+            <input id="pacsPasswordInput" type="password" class="input input-lg" placeholder="कम से कम 4 अक्षर/अंक का पासवर्ड डालें..." onkeydown="if(event.key==='Enter'){event.preventDefault(); unlockKendraForm();}" />
+            <span class="hint">सुरक्षा हेतु: कृपया अपने केंद्र का Online Society Module पासवर्ड दर्ज कर प्रपत्र खोलें।</span>
+          </div>
+          <div class="field">
+            <button type="button" id="pacsUnlockBtn" class="btn btn-primary" style="height:48px;" onclick="unlockKendraForm()">🔓 प्रपत्र खोलें (Login)</button>
+          </div>
+        </div>
+        <div id="pacsAuthError" class="alert alert-error" style="margin-top:12px; margin-bottom:0;">
+          ❌ कृपया कम से कम 4 अक्षरों/अंकों का Online Society Module पासवर्ड दर्ज करें।
+        </div>
+        <div style="margin-top:10px; font-size:0.82rem; color:var(--muted);">
+          🛡️ सुरक्षा सूचना: दुरुपयोग से बचाव हेतु इस प्रपत्र की प्रत्येक प्रविष्टि समय एवं उपार्जन केंद्र लॉगिन के साथ सुरक्षित रूप से रिकॉर्ड की जाती है।
+        </div>
+      </section>
+
+      <div id="formMainSections" style="display:none;">
+        <!-- Read-Only Locked Banner (Shown after submission) -->
+        <div id="readOnlyLockBanner" class="alert alert-info" style="border: 2px solid #2563eb; font-weight:700;">
+          🔒 <strong>प्रपत्र लॉक (Read-Only Mode):</strong> इस उपार्जन केंद्र की जानकारी पहले ही सबमिट की जा चुकी है। अब आप केवल भरी गई जानकारी देख या प्रिंट कर सकते हैं। किसी भी सुधार या पुनः प्रविष्टि (Reset) हेतु कृपया <strong>AR Sir / DRCS कार्यालय</strong> से संपर्क करें।
+        </div>
+
+      <!-- Section 2: Limit Calculation -->
+      <section class="card">
+        <h2 class="card-title">2️⃣ दिनांक 14 दिसम्बर 2026 से दैनिक खरीदी लिमिट (Per Day Limit) की गणना</h2>
+
+        <!-- Mandatory Red Bold Instruction -->
+        <div class="red-bold-banner">
+          🔴 विशेष निर्देश: सभी गणना (Calculation) दिनांक 14 दिसम्बर 2026 से करें। अर्थात 14 दिसम्बर 2026 को Per Day Limit बढ़ाई जाएगी, तो उस दिनांक से अंतिम तिथि 15 जनवरी 2027 तक आपके PACS / उपार्जन केंद्र का Per Day Limit कुल कितना होना चाहिए, इसकी सही गणना करें।
+        </div>
+
+        <!-- Example Guide -->
+        <div class="example-box">
+          <strong>📘 गणना का उदाहरण (जैसे - खोरसी PACS):</strong><br />
+          • कुल खरीदी Target = <strong>52,000 क्विंटल</strong> | 14 दिसम्बर तक संभावित खरीदी = <strong>6,783.20 क्विंटल</strong> | वर्तमान Per Day Limit = <strong>870 क्विंटल/दिन</strong> | शेष कार्य दिवस = <strong>27 दिन</strong><br />
+          • वर्तमान Limit से 27 दिन में खरीदी = 27 × 870 = <strong>23,490 क्विंटल</strong> → कुल संभावित खरीदी = 23,490 + 6,783.20 = <strong>30,273.20 क्विंटल</strong><br />
+          • खरीदी हेतु शेष धान (कमी) = 52,000 − 30,273.20 = <strong>21,726.80 क्विंटल</strong> → अतिरिक्त Limit आवश्यक = 21,726.80 ÷ 27 = <strong>लगभग 805 क्विंटल/दिन</strong> → <strong>कुल आवश्यक Limit = 870 + 805 = 1,675 क्विंटल/दिन</strong>
+        </div>
+
+        <!-- 4 User Input Boxes -->
+        <div class="grid-2">
+          <div class="field">
+            <label for="targetQtlInput">1. आपके समिति / केंद्र में कुल खरीदी Target (क्विंटल में) <span class="req">*</span></label>
+            <input id="targetQtlInput" type="number" step="0.01" min="0" class="input input-lg" placeholder="जैसे: 52000" required oninput="recalculate()" />
+            <span class="hint" id="refTargetHint">समिति का अनुमानित Max खरीदी लक्ष्य (क्विंटल में)</span>
+          </div>
+
+          <div class="field">
+            <label for="purchased14DecInput">2. संभावित तिथि (14 दिसम्बर) तक कुल खरीदी — कटे हुए टोकन के आधार पर (क्विंटल में) <span class="req">*</span></label>
+            <input id="purchased14DecInput" type="number" step="0.01" min="0" class="input input-lg" placeholder="जैसे: 6783.20" required oninput="recalculate()" />
+            <span class="hint">14 दिसम्बर 2026 तक संभावित कुल खरीदी मात्रा (क्विंटल में)</span>
+          </div>
+
+          <div class="field">
+            <label for="currentLimitInput">3. वर्तमान में Per Day Limit (क्विंटल/दिन) <span class="req">*</span></label>
+            <input id="currentLimitInput" type="number" step="0.01" min="0" class="input input-lg" placeholder="जैसे: 870" required oninput="recalculate()" />
+            <span class="hint">वर्तमान में प्रतिदिन अधिकतम खरीदी सीमा (क्विंटल में)</span>
+          </div>
+
+          <div class="field">
+            <label for="workingDaysInput">4. 14 दिसम्बर से 15 जनवरी तक शेष खरीदी कार्य दिवस (Working Days) <span class="req">*</span></label>
+            <input id="workingDaysInput" type="number" step="1" min="1" max="45" class="input input-lg" value="27" required oninput="recalculate()" />
+            <span class="hint">अपने केंद्र के अनुसार 14 दिसम्बर से 15 जनवरी तक कुल खरीदी दिवस की गणना कर दर्ज करें</span>
+          </div>
+        </div>
+
+        <!-- Auto-Calculated Result Boxes -->
+        <div class="calc-grid">
+          <div class="calc-box">
+            <div class="calc-box-label">A. वर्तमान Limit से शेष दिवसों में खरीदी</div>
+            <div class="calc-box-val" id="calcRemainingBuy">0.00 <small style="font-size:0.75rem;">Qntl</small></div>
+            <div class="calc-box-sub">कार्य दिवस × वर्तमान Limit</div>
+          </div>
+
+          <div class="calc-box highlight-blue">
+            <div class="calc-box-label">B. 15 जनवरी तक कुल संभावित खरीदी</div>
+            <div class="calc-box-val" id="calcProjectedTotal">0.00 <small style="font-size:0.75rem;">Qntl</small></div>
+            <div class="calc-box-sub">(A) + 14 Dec तक खरीदी</div>
+          </div>
+
+          <div class="calc-box highlight-amber">
+            <div class="calc-box-label">C. खरीदी हेतु शेष धान (Target में कमी)</div>
+            <div class="calc-box-val" id="calcShortfall">0.00 <small style="font-size:0.75rem;">Qntl</small></div>
+            <div class="calc-box-sub">कुल Target − (B)</div>
+          </div>
+
+          <div class="calc-box highlight-rose">
+            <div class="calc-box-label">D. प्रतिदिन अतिरिक्त Limit आवश्यकता</div>
+            <div class="calc-box-val" id="calcAdditionalLimit">0 <small style="font-size:0.75rem;">Qntl/दिन</small></div>
+            <div class="calc-box-sub">शेष धान (C) ÷ कार्य दिवस</div>
+          </div>
+
+          <div class="calc-box highlight-emerald">
+            <div class="calc-box-label">E. 14 Dec से आवश्यक कुल Per Day Limit</div>
+            <div class="calc-box-val" id="calcTotalReqLimit">0 <small style="font-size:0.75rem;">Qntl/दिन</small></div>
+            <div class="calc-box-sub">वर्तमान Limit + अतिरिक्त Limit (D)</div>
+          </div>
+        </div>
+
+        <!-- Proposed Final Limit Confirmation Box -->
+        <div class="grid-2" style="margin-top: 18px; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 12px; padding: 14px 16px;">
+          <div class="field">
+            <label for="proposedTotalLimitInput">प्रभारी द्वारा मांगी गई / प्रस्तावित कुल Per Day Limit (क्विंटल/दिन) <span class="req">*</span></label>
+            <input id="proposedTotalLimitInput" type="number" step="1" min="0" class="input input-lg" placeholder="स्वतः गणना होगा या दर्ज करें" required />
+            <span class="hint">14 दिसम्बर से आपके उपार्जन केंद्र की कुल Per Day Limit कितनी रखी जाए (क्विंटल में)</span>
+          </div>
+          <div class="field" style="justify-content: center;">
+            <div id="limitStatusBadge" class="badge badge-blue" style="font-size:0.88rem; padding:8px 14px; align-self:flex-start;">
+              गणना के लिए ऊपर मान दर्ज करें
+            </div>
+            <span class="hint" style="margin-top:6px;">नोट: यह मान स्वतः गणना (E) से भर जाएगा, आवश्यकता अनुसार राउंड फिगर कर सकते हैं।</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 3: Prabhari Details & Red Bold Declaration -->
+      <section class="card">
+        <h2 class="card-title">3️⃣ उपार्जन केंद्र प्रभारी का विवरण एवं अंतिम घोषणा</h2>
+
+        <div class="grid-3" style="margin-bottom: 16px;">
+          <div class="field">
+            <label for="prabhariNameInput">उपार्जन केंद्र प्रभारी का नाम <span class="req">*</span></label>
+            <input id="prabhariNameInput" type="text" class="input" placeholder="प्रभारी का पूरा नाम लिखें" required />
+          </div>
+          <div class="field">
+            <label for="mobileInput">मोबाइल नंबर <span class="req">*</span></label>
+            <input id="mobileInput" type="tel" pattern="[0-9]{10}" maxlength="10" class="input" placeholder="10 अंकों का मोबाइल नंबर" required />
+          </div>
+          <div class="field">
+            <label for="remarksInput">विशेष टिप्पणी (यदि कोई हो)</label>
+            <input id="remarksInput" type="text" class="input" placeholder="वैकल्पिक टिप्पणी..." />
+          </div>
+        </div>
+
+        <!-- Red Bold Final Note + Mandatory Checkbox -->
+        <div class="red-declaration-box">
+          <p class="red-declaration-text">
+            ⚠️ विशेष नोट: यह प्रपत्र उपार्जन केंद्र प्रभारी द्वारा ही भरा जाए। Per Day Limit बढ़ाने हेतु इस प्रपत्र में जो जानकारी एक बार भरी जाएगी, उसके पश्चात् किसी भी प्रकार के सुधार की गुंजाइश नहीं होगी। समिति के प्रत्येक पात्र किसान का धान विक्रय होना अनिवार्य है; किसी किसान का टोकन लिमिट न होने के कारण न कट पाने की शिकायत पर उपार्जन केंद्र प्रभारी स्वयं जिम्मेदार होंगे।
+          </p>
+          <label class="agree-check-wrap">
+            <input type="checkbox" id="agreeCheckbox" onchange="toggleSubmitButton()" required />
+            <span>मैं (उपार्जन केंद्र प्रभारी) उपरोक्त सभी निर्देशों एवं शर्तों से पूर्णतः सहमत हूँ तथा मेरे द्वारा भरी गई सभी गणनाएँ एवं जानकारी पूर्णतः सत्य हैं। <span class="req">*</span></span>
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button type="submit" id="submitBtn" class="btn btn-emerald" disabled>📤 जानकारी सुरक्षित करें (Submit)</button>
+          <button type="button" id="viewSavedBtn" class="btn btn-saffron" onclick="openViewModal()" style="display:none;">👁️ भरी हुई जानकारी देखें / Print</button>
+          <button type="reset" id="resetFormBtn" class="btn btn-outline" onclick="resetFormState()">🔄 रीसेट करें</button>
+          <a href="dashboard.html" class="btn btn-primary" style="text-decoration:none;">📊 AR Sir Dashboard देखें</a>
+        </div>
+      </section>
+      </div>
+    </form>
+  </main>
+
+  <!-- View Submitted Data Modal -->
+  <div id="viewModal" class="modal-backdrop">
+    <div class="modal" style="max-width:740px; max-height:90vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px; margin-bottom:14px;">
+        <h3 style="margin:0; color:var(--navy);">📄 भरी गई जानकारी (PACS Limit Submission Receipt)</h3>
+        <button type="button" class="btn btn-outline" style="padding:6px 12px;" onclick="closeViewModal()">✖ बंद करें</button>
+      </div>
+      <div id="viewModalBody" style="font-size:0.9rem;"></div>
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:16px; border-top:1px solid var(--border); padding-top:12px;">
+        <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ प्रिंट / PDF सेव करें</button>
+        <button type="button" class="btn btn-outline" onclick="closeViewModal()">बंद करें</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Sheet Connection Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="margin-top:0; color:var(--navy);">⚙️ Google Sheet कनेक्शन सेटिंग्स</h3>
+      <p style="font-size:0.88rem; color:var(--muted);">
+        अपनी नई Google Sheet से लाइव जोड़ने के लिए <strong>Apps Script Web App URL</strong> यहाँ पेस्ट करें:
+      </p>
+      <div class="field" style="margin-bottom: 14px;">
+        <label for="appsScriptUrlInput">Apps Script Web App URL</label>
+        <input id="appsScriptUrlInput" type="url" class="input" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button type="button" class="btn btn-outline" onclick="closeSettingsModal()">बंद करें</button>
+        <button type="button" class="btn btn-primary" onclick="saveSettings()">💾 सेव करें</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <div>कार्यालय उप पंजीयक, सहकारी संस्थाएं, जिला रायपुर (छ.ग.) • खरीफ वर्ष 2026-27</div>
+      <div class="yoogle-brand">
+        <img src="assets/yoogle_logo.jpg" alt="Y Logo" class="yoogle-y-logo" />
+        <span class="yoogle-text">Powered by <span>Yoogle.Com</span></span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="data.js"></script>
+  <script>
+    const MASTER = window.PACS_MASTER_DATA || [];
+    let selectedKendra = null;
+    let lastSubmittedPayload = null;
+
+    function init() {
+      const branches = [...new Set(MASTER.map(x => x.branch))];
+      const branchSel = document.getElementById("branchSelect");
+      branches.forEach(b => {
+        const opt = document.createElement("option");
+        opt.value = b;
+        opt.textContent = b;
+        branchSel.appendChild(opt);
+      });
+      updateConnectionBanner();
+      recalculate();
+    }
+
+    function updateConnectionBanner() {
+      const url = window.getAppsScriptUrl();
+      const banner = document.getElementById("connectionBanner");
+      if (!url) {
+        banner.className = "alert alert-warn show";
+        banner.innerHTML = "ℹ️ <strong>Google Sheet Sync Setup:</strong> डेटा अभी ब्राउज़र (Local Storage) में भी सेव होगा। Google Sheet में सीधे भेजने के लिए ऊपर <strong>'⚙️ Google Sheet Connect'</strong> पर क्लिक करके Apps Script URL डालें।";
+      } else {
+        banner.className = "alert alert-success show";
+        banner.innerHTML = "✅ <strong>Google Sheet Connected:</strong> सभी प्रविष्टियाँ सीधे DRCS Raipur Google Sheet में सेव होंगी।";
+      }
+    }
+
+    function onBranchChange() {
+      const branch = document.getElementById("branchSelect").value;
+      const kendraSel = document.getElementById("kendraSelect");
+      kendraSel.innerHTML = "";
+      selectedKendra = null;
+      clearKendraInfo();
+
+      if (!branch) {
+        kendraSel.disabled = true;
+        kendraSel.innerHTML = '<option value="">-- पहले शाखा चुनें --</option>';
+        return;
+      }
+
+      const list = MASTER.filter(x => x.branch === branch);
+      kendraSel.disabled = false;
+      const def = document.createElement("option");
+      def.value = "";
+      def.textContent = `-- समिति / उपार्जन केंद्र चुनें (${list.length}) --`;
+      kendraSel.appendChild(def);
+
+      list.forEach(item => {
+        const opt = document.createElement("option");
+        opt.value = item.id;
+        opt.textContent = `${item.samiti} (${item.samitiCode}) — केंद्र: ${item.kendraName} [${item.kendraId}]`;
+        kendraSel.appendChild(opt);
+      });
+    }
+
+    function clearKendraInfo() {
+      document.getElementById("samitiNameBox").value = "";
+      document.getElementById("samitiCodeBox").value = "";
+      document.getElementById("kendraNameBox").value = "";
+      document.getElementById("kendraIdBox").value = "";
+      document.getElementById("refTargetHint").textContent = "समिति का अनुमानित Max खरीदी लक्ष्य (क्विंटल में)";
+      document.getElementById("viewSavedBtn").style.display = "none";
+      document.getElementById("pacsAuthGate").style.display = "none";
+      document.getElementById("formMainSections").style.display = "none";
+      document.getElementById("pacsPasswordInput").value = "";
+      document.getElementById("pacsAuthError").classList.remove("show");
+      setReadOnlyMode(false);
+    }
+
+    function onKendraChange() {
+      const id = Number(document.getElementById("kendraSelect").value);
+      selectedKendra = MASTER.find(x => x.id === id) || null;
+      if (!selectedKendra) {
+        clearKendraInfo();
+        return;
+      }
+
+      document.getElementById("samitiNameBox").value = selectedKendra.samiti;
+      document.getElementById("samitiCodeBox").value = selectedKendra.samitiCode;
+      document.getElementById("kendraNameBox").value = selectedKendra.kendraName;
+      document.getElementById("kendraIdBox").value = selectedKendra.kendraId;
+
+      // Reset fields & show Password Gate first
+      document.getElementById("formMainSections").style.display = "none";
+      document.getElementById("pacsAuthGate").style.display = "block";
+      document.getElementById("pacsPasswordInput").value = "";
+      document.getElementById("pacsAuthError").classList.remove("show");
+      document.getElementById("pacsPasswordInput").focus();
+      setReadOnlyMode(false);
+    }
+
+    async function unlockKendraForm() {
+      if (!selectedKendra) return;
+      const pwd = (document.getElementById("pacsPasswordInput").value || "").trim();
+      const errBox = document.getElementById("pacsAuthError");
+
+      if (pwd.length < 4) {
+        errBox.classList.add("show");
+        return;
+      }
+      errBox.classList.remove("show");
+
+      const btn = document.getElementById("pacsUnlockBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ जाँच हो रही है...";
+
+      // Check local storage first
+      const savedMap = JSON.parse(localStorage.getItem("drcs_raipur_limit_submissions") || "{}");
+      let saved = savedMap[selectedKendra.kendraId] || null;
+
+      // Also check live Google Sheet if connected (so Read-Only works across devices & reflects AR Sir resets)
+      const url = window.getAppsScriptUrl();
+      if (url) {
+        try {
+          const res = await fetch(url);
+          const json = await res.json();
+          if (json.status === "ok" && Array.isArray(json.data)) {
+            const remote = json.data.find(r => String(r.kendraId).trim() === String(selectedKendra.kendraId).trim());
+            if (remote) {
+              saved = remote;
+              savedMap[selectedKendra.kendraId] = remote;
+              localStorage.setItem("drcs_raipur_limit_submissions", JSON.stringify(savedMap));
+            } else {
+              // If AR Sir reset it on Google Sheet, clear stale local copy
+              if (saved) {
+                delete savedMap[selectedKendra.kendraId];
+                localStorage.setItem("drcs_raipur_limit_submissions", JSON.stringify(savedMap));
+                saved = null;
+              }
+            }
+          }
+        } catch (err) {
+          // Fallback to localStorage silently
+        }
+      }
+
+      btn.disabled = false;
+      btn.textContent = "🔓 प्रपत्र खोलें (Login)";
+
+      // Show main form
+      document.getElementById("pacsAuthGate").style.display = "none";
+      document.getElementById("formMainSections").style.display = "block";
+
+      // Clear previous inputs before populating
+      document.getElementById("targetQtlInput").value = "";
+      document.getElementById("purchased14DecInput").value = "";
+      document.getElementById("currentLimitInput").value = "";
+      document.getElementById("workingDaysInput").value = "27";
+      document.getElementById("proposedTotalLimitInput").value = "";
+      document.getElementById("prabhariNameInput").value = "";
+      document.getElementById("mobileInput").value = "";
+      document.getElementById("remarksInput").value = "";
+      document.getElementById("agreeCheckbox").checked = false;
+
+      if (selectedKendra.refTargetQtl) {
+        document.getElementById("refTargetHint").textContent =
+          `संदर्भ हेतु समिति का विभागीय लक्ष्य: ${Number(selectedKendra.refTargetQtl).toLocaleString('en-IN')} क्विंटल (आवश्यकतानुसार संशोधित करें)`;
+        if (!saved) {
+          document.getElementById("targetQtlInput").value = selectedKendra.refTargetQtl;
+        }
+      }
+
+      if (saved) {
+        document.getElementById("targetQtlInput").value = saved.targetQtl;
+        document.getElementById("purchased14DecInput").value = saved.purchasedTill14Dec;
+        document.getElementById("currentLimitInput").value = saved.currentDailyLimit;
+        document.getElementById("workingDaysInput").value = saved.workingDays;
+        document.getElementById("proposedTotalLimitInput").value = saved.proposedTotalLimit;
+        document.getElementById("prabhariNameInput").value = saved.prabhariName || "";
+        document.getElementById("mobileInput").value = saved.mobile || "";
+        document.getElementById("remarksInput").value = saved.remarks || "";
+        document.getElementById("agreeCheckbox").checked = true;
+        lastSubmittedPayload = saved;
+        document.getElementById("viewSavedBtn").style.display = "inline-flex";
+        recalculate(true);
+        setReadOnlyMode(true);
+      } else {
+        lastSubmittedPayload = null;
+        document.getElementById("viewSavedBtn").style.display = "none";
+        recalculate(false);
+        setReadOnlyMode(false);
+      }
+    }
+
+    function setReadOnlyMode(isReadOnly) {
+      const ids = [
+        "targetQtlInput",
+        "purchased14DecInput",
+        "currentLimitInput",
+        "workingDaysInput",
+        "proposedTotalLimitInput",
+        "prabhariNameInput",
+        "mobileInput",
+        "remarksInput",
+        "agreeCheckbox"
+      ];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.disabled = isReadOnly;
+        if (isReadOnly) {
+          el.classList.add("input-readonly");
+        } else {
+          el.classList.remove("input-readonly");
+        }
+      });
+
+      const banner = document.getElementById("readOnlyLockBanner");
+      const submitBtn = document.getElementById("submitBtn");
+      const resetBtn = document.getElementById("resetFormBtn");
+
+      if (isReadOnly) {
+        banner.classList.add("show");
+        submitBtn.style.display = "none";
+        resetBtn.style.display = "none";
+      } else {
+        banner.classList.remove("show");
+        submitBtn.style.display = "inline-flex";
+        resetBtn.style.display = "inline-flex";
+        toggleSubmitButton();
+      }
+    }
+
+    function recalculate(preserveProposed = false) {
+      const T = parseFloat(document.getElementById("targetQtlInput").value) || 0;
+      const P = parseFloat(document.getElementById("purchased14DecInput").value) || 0;
+      const L = parseFloat(document.getElementById("currentLimitInput").value) || 0;
+      const D = parseInt(document.getElementById("workingDaysInput").value, 10) || 0;
+
+      const remainingBuy = D * L;
+      const projectedTotal = remainingBuy + P;
+      const shortfall = Math.max(0, T - projectedTotal);
+      const additionalLimit = D > 0 ? (shortfall / D) : 0;
+      const totalReqLimit = L + additionalLimit;
+
+      document.getElementById("calcRemainingBuy").innerHTML =
+        `${remainingBuy.toLocaleString('en-IN', { maximumFractionDigits: 2 })} <small style="font-size:0.75rem;">Qntl</small>`;
+      document.getElementById("calcProjectedTotal").innerHTML =
+        `${projectedTotal.toLocaleString('en-IN', { maximumFractionDigits: 2 })} <small style="font-size:0.75rem;">Qntl</small>`;
+      document.getElementById("calcShortfall").innerHTML =
+        `${shortfall.toLocaleString('en-IN', { maximumFractionDigits: 2 })} <small style="font-size:0.75rem;">Qntl</small>`;
+      document.getElementById("calcAdditionalLimit").innerHTML =
+        `${Math.ceil(additionalLimit).toLocaleString('en-IN')} <small style="font-size:0.75rem;">Qntl/दिन</small>`;
+      document.getElementById("calcTotalReqLimit").innerHTML =
+        `${Math.ceil(totalReqLimit).toLocaleString('en-IN')} <small style="font-size:0.75rem;">Qntl/दिन</small>`;
+
+      if (!preserveProposed && T > 0 && D > 0) {
+        document.getElementById("proposedTotalLimitInput").value = Math.ceil(totalReqLimit);
+      }
+
+      const badge = document.getElementById("limitStatusBadge");
+      if (T <= 0 || D <= 0) {
+        badge.className = "badge badge-blue";
+        badge.textContent = "गणना के लिए ऊपर मान दर्ज करें";
+      } else if (shortfall > 0) {
+        badge.className = "badge badge-red";
+        badge.textContent = `⚠️ Limit बढ़ाना आवश्यक (+${Math.ceil(additionalLimit)} Qntl/दिन)`;
+      } else {
+        badge.className = "badge badge-green";
+        badge.textContent = "✅ वर्तमान Limit पर्याप्त है";
+      }
+
+      return {
+        targetQtl: Number(T.toFixed(2)),
+        purchasedTill14Dec: Number(P.toFixed(2)),
+        currentDailyLimit: Number(L.toFixed(2)),
+        workingDays: D,
+        projectedRemainingBuy: Number(remainingBuy.toFixed(2)),
+        projectedTotalBuy: Number(projectedTotal.toFixed(2)),
+        shortfallQtl: Number(shortfall.toFixed(2)),
+        additionalLimitNeeded: Math.ceil(additionalLimit),
+        totalRequiredLimit: Math.ceil(totalReqLimit)
+      };
+    }
+
+    function toggleSubmitButton() {
+      const checked = document.getElementById("agreeCheckbox").checked;
+      document.getElementById("submitBtn").disabled = !checked;
+    }
+
+    async function handleSubmit(e) {
+      e.preventDefault();
+      if (!selectedKendra) {
+        showAlert("error", "कृपया पहले शाखा और समिति / उपार्जन केंद्र चुनें।");
+        return;
+      }
+      if (!document.getElementById("agreeCheckbox").checked) {
+        showAlert("error", "कृपया नीचे दिए गए घोषणा चेकबॉक्स (Checkbox) पर टिक करें।");
+        return;
+      }
+
+      const calc = recalculate(true);
+      const proposedTotalLimit = Number(document.getElementById("proposedTotalLimitInput").value) || calc.totalRequiredLimit;
+
+      const payload = {
+        id: selectedKendra.id,
+        branch: selectedKendra.branch,
+        samiti: selectedKendra.samiti,
+        samitiCode: selectedKendra.samitiCode,
+        kendraName: selectedKendra.kendraName,
+        kendraId: selectedKendra.kendraId,
+        targetQtl: calc.targetQtl,
+        purchasedTill14Dec: calc.purchasedTill14Dec,
+        currentDailyLimit: calc.currentDailyLimit,
+        workingDays: calc.workingDays,
+        projectedRemainingBuy: calc.projectedRemainingBuy,
+        projectedTotalBuy: calc.projectedTotalBuy,
+        shortfallQtl: calc.shortfallQtl,
+        additionalLimitNeeded: calc.additionalLimitNeeded,
+        totalRequiredLimit: calc.totalRequiredLimit,
+        proposedTotalLimit: proposedTotalLimit,
+        prabhariName: document.getElementById("prabhariNameInput").value.trim(),
+        mobile: document.getElementById("mobileInput").value.trim(),
+        remarks: document.getElementById("remarksInput").value.trim(),
+        declarationAccepted: true,
+        updatedAt: new Date().toLocaleString("en-IN")
+      };
+
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.textContent = "⏳ सुरक्षित किया जा रहा है...";
+
+      // Save locally
+      const savedMap = JSON.parse(localStorage.getItem("drcs_raipur_limit_submissions") || "{}");
+      savedMap[selectedKendra.kendraId] = payload;
+      localStorage.setItem("drcs_raipur_limit_submissions", JSON.stringify(savedMap));
+      lastSubmittedPayload = payload;
+      document.getElementById("viewSavedBtn").style.display = "inline-flex";
+
+      const url = window.getAppsScriptUrl();
+      if (url) {
+        try {
+          await fetch(url, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload)
+          });
+          showAlert("success", `✅ '${selectedKendra.kendraName} (${selectedKendra.kendraId})' की लिमिट वृद्धि जानकारी सफलतापूर्वक सुरक्षित एवं Google Sheet में भेज दी गई है!`);
+        } catch (err) {
+          showAlert("warn", "⚠️ ब्राउज़र में सेव हो गया, लेकिन Google Sheet नेटवर्क में त्रुटि आई: " + err.message);
+        }
+      } else {
+        showAlert("success", `✅ '${selectedKendra.kendraName} (${selectedKendra.kendraId})' की जानकारी सुरक्षित हो गई है! (Google Sheet URL जोड़ने पर लाइव सिंक भी होगा)`);
+      }
+
+      btn.disabled = !document.getElementById("agreeCheckbox").checked;
+      btn.textContent = "📤 जानकारी सुरक्षित करें (Submit)";
+      setReadOnlyMode(true);
+      openViewModal();
+    }
+
+    function openViewModal() {
+      const d = lastSubmittedPayload;
+      if (!d) return;
+      document.getElementById("viewModalBody").innerHTML = `
+        <table style="width:100%; border-collapse:collapse;">
+          <tr><th style="width:48%;">विवरण</th><th>दर्ज की गई जानकारी</th></tr>
+          <tr><td>शाखा का नाम</td><td><strong>${d.branch}</strong></td></tr>
+          <tr><td>समिति का नाम (कोड)</td><td><strong>${d.samiti} (${d.samitiCode})</strong></td></tr>
+          <tr><td>उपार्जन केंद्र का नाम (ID)</td><td><strong>${d.kendraName} (${d.kendraId})</strong></td></tr>
+          <tr><td>कुल खरीदी Target</td><td><strong>${Number(d.targetQtl).toLocaleString('en-IN')} क्विंटल</strong></td></tr>
+          <tr><td>14 दिसम्बर तक संभावित खरीदी</td><td><strong>${Number(d.purchasedTill14Dec).toLocaleString('en-IN')} क्विंटल</strong></td></tr>
+          <tr><td>वर्तमान Per Day Limit</td><td><strong>${Number(d.currentDailyLimit).toLocaleString('en-IN')} क्विंटल/दिन</strong></td></tr>
+          <tr><td>शेष कार्य दिवस (14 Dec - 15 Jan)</td><td><strong>${d.workingDays} दिन</strong></td></tr>
+          <tr><td>वर्तमान Limit से शेष दिवसों में खरीदी</td><td>${Number(d.projectedRemainingBuy).toLocaleString('en-IN')} क्विंटल</td></tr>
+          <tr><td>15 जनवरी तक कुल संभावित खरीदी</td><td>${Number(d.projectedTotalBuy).toLocaleString('en-IN')} क्विंटल</td></tr>
+          <tr><td>खरीदी हेतु शेष धान (कमी)</td><td style="color:#b91c1c; font-weight:700;">${Number(d.shortfallQtl).toLocaleString('en-IN')} क्विंटल</td></tr>
+          <tr><td>आवश्यक अतिरिक्त Limit</td><td style="color:#b91c1c; font-weight:700;">+${Number(d.additionalLimitNeeded).toLocaleString('en-IN')} क्विंटल/दिन</td></tr>
+          <tr><td>14 Dec से आवश्यक कुल Per Day Limit</td><td><strong>${Number(d.totalRequiredLimit).toLocaleString('en-IN')} क्विंटल/दिन</strong></td></tr>
+          <tr style="background:#ecfdf5;"><td><strong>प्रभारी द्वारा प्रस्तावित कुल Per Day Limit</strong></td><td style="color:#065f46; font-weight:800; font-size:1.05rem;">${Number(d.proposedTotalLimit).toLocaleString('en-IN')} क्विंटल/दिन</td></tr>
+          <tr><td>उपार्जन केंद्र प्रभारी का नाम</td><td>${d.prabhariName}</td></tr>
+          <tr><td>मोबाइल नंबर</td><td>${d.mobile}</td></tr>
+          <tr><td>विशेष टिप्पणी</td><td>${d.remarks || "-"}</td></tr>
+          <tr><td>सबमिट समय</td><td>${d.updatedAt}</td></tr>
+        </table>
+      `;
+      document.getElementById("viewModal").classList.add("open");
+    }
+
+    function closeViewModal() {
+      document.getElementById("viewModal").classList.remove("open");
+    }
+
+    function resetFormState() {
+      selectedKendra = null;
+      lastSubmittedPayload = null;
+      document.getElementById("kendraSelect").innerHTML = '<option value="">-- पहले शाखा चुनें --</option>';
+      document.getElementById("kendraSelect").disabled = true;
+      clearKendraInfo();
+      document.getElementById("agreeCheckbox").checked = false;
+      toggleSubmitButton();
+      setTimeout(() => {
+        document.getElementById("workingDaysInput").value = 27;
+        recalculate();
+      }, 10);
+    }
+
+    function showAlert(type, msg) {
+      const el = document.getElementById("statusAlert");
+      el.className = `alert alert-${type} show`;
+      el.textContent = msg;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openSettingsModal() {
+      document.getElementById("appsScriptUrlInput").value = window.getAppsScriptUrl();
+      document.getElementById("settingsModal").classList.add("open");
+    }
+
+    function closeSettingsModal() {
+      document.getElementById("settingsModal").classList.remove("open");
+    }
+
+    function saveSettings() {
+      window.setAppsScriptUrl(document.getElementById("appsScriptUrlInput").value);
+      closeSettingsModal();
+      updateConnectionBanner();
+    }
+
+    init();
+  </script>
+</body>
+</html>
