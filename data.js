@@ -201,7 +201,7 @@ window.PACS_MASTER_DATA = [
   },
   {
     "id": 19,
-    "branch": "धरसींवा",
+    "branch": "खरोरा",
     "samitiCode": "440102",
     "samiti": "कुम्हारी (खरोरा)",
     "samitiFull": "कुम्हारी (खरोरा) (440102)",
@@ -212,7 +212,7 @@ window.PACS_MASTER_DATA = [
   },
   {
     "id": 20,
-    "branch": "धरसींवा",
+    "branch": "खरोरा",
     "samitiCode": "440102",
     "samiti": "कुम्हारी (खरोरा)",
     "samitiFull": "कुम्हारी (खरोरा) (440102)",
@@ -223,7 +223,7 @@ window.PACS_MASTER_DATA = [
   },
   {
     "id": 21,
-    "branch": "खरोरा",
+    "branch": "धरसींवा",
     "samitiCode": "440008",
     "samiti": "कुम्हारी (धरसीवां)",
     "samitiFull": "कुम्हारी (धरसीवां) (440008)",

@@ -157,7 +157,7 @@
               <th>केंद्र ID</th>
               <th>स्थिति</th>
               <th>कुल Target (Qntl)</th>
-              <th>14 Dec तक खरीदी (Qntl)</th>
+              <th>15 Dec तक खरीदी (Qntl)</th>
               <th>वर्तमान Limit (Qntl/दिन)</th>
               <th>शेष कार्य दिवस</th>
               <th>वर्तमान से शेष खरीदी (Qntl)</th>
@@ -388,7 +388,7 @@
           <div class="kpi-sub">क्विंटल</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">14 Dec तक संभावित खरीदी</div>
+          <div class="kpi-label">15 Dec तक संभावित खरीदी</div>
           <div class="kpi-value">${total14Dec.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</div>
           <div class="kpi-sub">क्विंटल</div>
         </div>
@@ -405,7 +405,7 @@
         <div class="kpi-card emerald">
           <div class="kpi-label">प्रस्तावित कुल Per Day Limit</div>
           <div class="kpi-value">${totalPropLimit.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</div>
-          <div class="kpi-sub">14 Dec से (क्विंटल / दिन)</div>
+          <div class="kpi-sub">15 Dec से (क्विंटल / दिन)</div>
         </div>
       `;
     }
@@ -477,7 +477,7 @@
             </div>
             ${r.submitted ? `
               <div style="font-size:0.82rem; border-top:1px solid var(--border); padding-top:8px; margin-top:6px; display:grid; gap:3px;">
-                <div>Target: <strong>${r.targetQtl.toLocaleString('en-IN')} Qntl</strong> | 14 Dec खरीदी: <strong>${r.purchasedTill14Dec.toLocaleString('en-IN')} Qntl</strong></div>
+                <div>Target: <strong>${r.targetQtl.toLocaleString('en-IN')} Qntl</strong> | 15 Dec खरीदी: <strong>${r.purchasedTill14Dec.toLocaleString('en-IN')} Qntl</strong></div>
                 <div>वर्तमान Limit: <strong>${r.currentDailyLimit.toLocaleString('en-IN')}</strong> | कार्य दिवस: <strong>${r.workingDays}</strong></div>
                 <div>कमी: <strong style="color:var(--rose);">${r.shortfallQtl.toLocaleString('en-IN')} Qntl</strong> | अतिरिक्त: <strong style="color:var(--rose);">+${r.additionalLimitNeeded.toLocaleString('en-IN')}/दिन</strong></div>
                 <div>प्रस्तावित कुल Limit: <strong style="color:var(--emerald); font-size:0.92rem;">${r.proposedTotalLimit.toLocaleString('en-IN')} Qntl/दिन</strong></div>
@@ -616,14 +616,14 @@
         "उपार्जन केंद्र आईडी": r.kendraId,
         "प्रविष्टि स्थिति": r.submitted ? "प्राप्त (Submitted)" : "लंबित (Pending)",
         "कुल खरीदी लक्ष्य (क्विंटल)": r.targetQtl,
-        "14 दिसम्बर तक संभावित खरीदी (क्विंटल)": r.purchasedTill14Dec,
+        "15 दिसम्बर तक संभावित खरीदी (क्विंटल)": r.purchasedTill14Dec,
         "वर्तमान Per Day Limit (क्विंटल/दिन)": r.currentDailyLimit,
-        "14 Dec से 15 Jan तक शेष कार्य दिवस": r.workingDays,
+        "15 Dec से 15 Jan तक शेष कार्य दिवस": r.workingDays,
         "वर्तमान Limit से शेष दिवसों में खरीदी (क्विंटल)": r.projectedRemainingBuy,
         "15 Jan तक कुल संभावित खरीदी (क्विंटल)": r.projectedTotalBuy,
         "खरीदी हेतु शेष धान / कमी (क्विंटल)": r.shortfallQtl,
         "आवश्यक अतिरिक्त Limit (क्विंटल/दिन)": r.additionalLimitNeeded,
-        "14 Dec से आवश्यक कुल Per Day Limit (क्विंटल/दिन)": r.totalRequiredLimit,
+        "15 Dec से आवश्यक कुल Per Day Limit (क्विंटल/दिन)": r.totalRequiredLimit,
         "प्रभारी द्वारा प्रस्तावित कुल Per Day Limit (क्विंटल/दिन)": r.proposedTotalLimit,
         "उपार्जन केंद्र प्रभारी का नाम": r.prabhariName,
         "मोबाइल नंबर": r.mobile,
