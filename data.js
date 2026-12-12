@@ -762,7 +762,7 @@ window.PACS_MASTER_DATA = [
   },
   {
     "id": 70,
-    "branch": "धरसींवा",
+    "branch": "आरंग",
     "samitiCode": "440029",
     "samiti": "देवरी (आरंग)",
     "samitiFull": "देवरी (आरंग) (440029)",
@@ -773,7 +773,7 @@ window.PACS_MASTER_DATA = [
   },
   {
     "id": 71,
-    "branch": "आरंग",
+    "branch": "तिल्दा",
     "samitiCode": "440098",
     "samiti": "देवरी (तिल्दा)",
     "samitiFull": "देवरी (तिल्दा) (440098)",
@@ -784,7 +784,7 @@ window.PACS_MASTER_DATA = [
   },
   {
     "id": 72,
-    "branch": "तिल्दा",
+    "branch": "धरसींवा",
     "samitiCode": "440002",
     "samiti": "देवरी (धरसीवां)",
     "samitiFull": "देवरी (धरसीवां) (440002)",
